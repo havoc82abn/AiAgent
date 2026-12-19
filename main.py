@@ -1,8 +1,12 @@
 import os
+import json
+import argparse
+import sys
+
 from dotenv import load_dotenv
 from openai import OpenAI
-import argparse
-
+from prompts import system_prompt
+from call_function import available_functions, call_function
 
 def main():
     load_dotenv()
@@ -23,26 +27,47 @@ def main():
     args = parser.parse_args()
 
     
+
     messages = [
+            {"role": "system", "content": system_prompt},
             {"role": "user", "content": args.user_prompt},
-         ]
+        ]
+    
 
-    response = client.chat.completions.create(
-        model="openrouter/free",
-        messages=messages,
-    )
+    for _ in range(20):
+        response = client.chat.completions.create(
+            model="openrouter/free",
+            messages=messages,
+            tools=available_functions,
 
-    if not response.usage:
-        raise RuntimeError("Request has failed")
+        )
+
+        if not response.usage:
+            raise RuntimeError("Request has failed")
 
 
 
-    if args.verbose:
-        print(f"User prompt: {args.user_prompt}")
-        print(f"Prompt tokens: {response.usage.prompt_tokens}\nResponse tokens: {response.usage.completion_tokens}")
+        if args.verbose:
+            print(f"User prompt: {args.user_prompt}")
+            print(f"Prompt tokens: {response.usage.prompt_tokens}\nResponse tokens: {response.usage.completion_tokens}")
 
-    print("Response:")
-    print(response.choices[0].message.content)
+        message = response.choices[0].message
+        messages.append(message)
+        if message.tool_calls:
+            for tool_call in message.tool_calls:
+                
+                result_message = call_function(tool_call, args.verbose)
+                if not result_message["content"]:
+                    raise Exception("Function does not have content")
+                messages.append(result_message)
+                if args.verbose:
+                    print(f"-> {result_message['content']}")
+        else:
+            print("Response:")
+            print(response.choices[0].message.content)
+            break
+        if _ == 20:
+            sys.exit("Maximum number of iterations reached")
 
 if __name__ == "__main__":
     main()

@@ -34,4 +34,28 @@ def run_python_file(
 
 
 
+schema_run_python_file = {
+        "type" : "function",
+        "function": {
+            "name": "run_python_file",
+            "description": "Will run a python file (any file ending in .py).",
+            "parameters": {
+                "required": ["file_path"],
+                "type": "object",
+                "properties":{
+                    "args": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                        },
+                        "description": "The optional arguments for the python file.",
+                    },
+                    "file_path": {
+                        "type": "string",
+                        "description": "The file path for the python file that will be run.",
+                    },
+                },
+            },
+        },
+    }
 
